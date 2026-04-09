@@ -1,0 +1,64 @@
+{
+  "entities": {
+    "Payment": {
+      "title": "Payment",
+      "description": "A payment submission from a user for the Canva subscription.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "User's full name"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "User's email address"
+        },
+        "transactionId": {
+          "type": "string",
+          "description": "Transaction ID or reference provided by the user"
+        },
+        "screenshotUrl": {
+          "type": "string",
+          "description": "URL to the uploaded payment screenshot"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "accepted", "rejected"],
+          "description": "Current status of the payment"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the payment was submitted"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the payment status was last updated"
+        }
+      },
+      "required": ["name", "email", "transactionId", "status", "createdAt"]
+    },
+    "User": {
+      "title": "User",
+      "description": "User profile for admin access.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email" },
+        "role": { "type": "string", "enum": ["admin", "user"] }
+      },
+      "required": ["email", "role"]
+    }
+  },
+  "firestore": {
+    "/payments/{paymentId}": {
+      "schema": "Payment",
+      "description": "Collection of payment submissions"
+    },
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profiles for role-based access"
+    }
+  }
+}

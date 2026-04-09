@@ -1,0 +1,71 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: payments
+    // Fields:
+    //   - name: string (required)
+    //   - email: string (required, email format)
+    //   - transactionId: string (required)
+    //   - screenshotUrl: string (optional)
+    //   - status: string (required, ['pending', 'accepted', 'rejected'])
+    //   - createdAt: timestamp (required)
+    //   - updatedAt: timestamp (optional)
+    //
+    // Collection: users
+    // Fields:
+    //   - email: string (required)
+    //   - role: string (required, ['admin', 'user'])
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+          (request.auth.token.email == "skimraiali786@gmail.com" && request.auth.token.email_verified == true) ||
+          (request.auth.token.email == "admin@usa-freedom.com"));
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidPayment(data) {
+      return data.keys().hasAll(['name', 'email', 'transactionId', 'status', 'createdAt']) &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             isValidEmail(data.email) &&
+             data.transactionId is string && data.transactionId.size() > 0 && data.transactionId.size() < 100 &&
+             data.status in ['pending', 'accepted', 'rejected'] &&
+             data.createdAt is timestamp;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
+      allow write: if isAdmin();
+    }
+
+    match /payments/{paymentId} {
+      // Anyone can submit a payment (create)
+      allow create: if isValidPayment(request.resource.data) && 
+                       request.resource.data.status == 'pending';
+      
+      // Only admins can read, update, or delete payments
+      allow read, update, delete: if isAdmin();
+    }
+  }
+}
